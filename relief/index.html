@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Relief-Generator · Julian Hörbst</title>
+    <meta name="description" content="Ort suchen, Ausschnitt wählen und das Gelände als mehrfarbiges 3D-Druck-Modell (3MF oder STL) herunterladen.">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0f1720">
+    <link rel="canonical" href="https://jhoerbst.github.io/relief/">
+    <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+    <link rel="preload" href="../assets/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="../assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="relief.css">
+    <link rel="stylesheet" href="../assets/nav.css">
+  </head>
+  <body style="--nav-fg: var(--text)">
+    <header>
+      <nav class="sitenav" aria-label="Seiten">
+        <a class="sitenav-logo" href="../">jhoerbst</a>
+        <ul>
+          <li><a href="../">Start</a></li>
+          <li><a href="../reisen/">Reisen</a></li>
+          <li><a href="../camper/">Pajero</a></li>
+          <li><a href="../kaffee/">Kaffee</a></li>
+          <li><a href="../gipfel/">Gipfel</a></li>
+          <li><a href="../relief/" aria-current="page">Relief</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1>Relief-Generator</h1>
+        <p>
+          Ort suchen, Ausschnitt wählen, ausdrucken. Was im Rahmen zu sehen ist, landet im 3D-Druck-Modell. Mit dem Mausrad oder +
+          und − zoomen, mit gedrückter Maustaste verschieben.
+        </p>
+      </section>
+
+      <div class="einstellungen">
+        <form id="search">
+          <label for="q">Ort, Adresse oder Berg</label>
+          <div class="find">
+            <input id="q" type="text" autocomplete="off" placeholder="z. B. 4261 Summerau">
+            <button>Suchen</button>
+          </div>
+        </form>
+        <div id="hits" aria-live="polite"></div>
+        <form id="f">
+          <div class="two">
+            <label>
+              <span>Breite (° N)</span>
+              <input id="lat" type="number" step="0.0001" value="48.5519">
+            </label>
+            <label>
+              <span>Länge (° O)</span>
+              <input id="lon" type="number" step="0.0001" value="14.4408">
+            </label>
+          </div>
+          <label>
+            <span>Ausschnitt in der Natur (km, 0,5 bis 20)</span>
+            <input id="km" type="number" min="0.5" max="20" step="0.1" value="6">
+          </label>
+          <label>
+            <span>Kantenlänge im Druck (mm, 50 bis 300)</span>
+            <input id="mm" type="number" min="50" max="300" step="5" value="200">
+          </label>
+          <div class="two">
+            <label>
+              <span>Überhöhung (1 bis 6)</span>
+              <input id="ex" type="number" min="1" max="6" step="0.1" value="2.5">
+            </label>
+            <label>
+              <span>Sockel (mm, 1 bis 20)</span>
+              <input id="base" type="number" min="1" max="20" step="0.5" value="4">
+            </label>
+          </div>
+          <label>
+            <span>Schriftzug vorne (leer = ohne)</span>
+            <input id="txt" type="text" maxlength="40" value="SUMMERAU">
+          </label>
+          <fieldset>
+            <legend>Druckfarben</legend>
+            <div id="fils"></div>
+            <div id="exts" class="ext"></div>
+            <p class="hint">
+              Die Nummern sind die Filamentplätze in Bambu Studio. In der 3MF sind jede Fläche, Schrift, Gebäude und Markierung
+              eigene Teile, denen du dort jedes Filament einzeln zuweisen kannst.
+            </p>
+          </fieldset>
+          <label class="chk">
+            <input id="scale" type="checkbox" checked>
+            <span>Maßstab dazuschreiben</span>
+          </label>
+          <label class="chk">
+            <input id="north" type="checkbox" checked>
+            <span>Nordpfeil dazuzeichnen</span>
+          </label>
+          <label class="chk">
+            <input id="showmap" type="checkbox">
+            <span>Karte einblenden (nur Österreich)</span>
+          </label>
+          <button id="load">Vorschau aktualisieren</button>
+          <button id="save3" class="main" disabled>Farbige 3MF herunterladen</button>
+          <button id="save" disabled>Einfarbige STL herunterladen</button>
+        </form>
+      </div>
+
+      <section class="vorschau" aria-label="Vorschau">
+        <p id="status" role="status"></p>
+        <div class="view" id="view">
+          <div class="pane" id="pane">
+            <canvas id="hs" width="800" height="800"></canvas>
+            <canvas id="map" width="800" height="800"></canvas>
+          </div>
+          <div class="zoom">
+            <button type="button" id="zin" aria-label="Hineinzoomen">+</button>
+            <button type="button" id="zout" aria-label="Herauszoomen">−</button>
+          </div>
+          <div class="start" id="start">
+            <button type="button" class="main" id="go">Vorschau laden</button>
+            <p>
+              Mit dem Laden oder Suchen holt dein Browser Höhen, Flächen und Orte direkt bei Amazon Web Services, overpass-api.de
+              oder overpass.private.coffee und photon.komoot.io, mit eingeblendeter Karte auch bei wien.gv.at. Diese Dienste sehen
+              dabei deine IP-Adresse und den Ort. Das Modell selbst entsteht in deinem Browser und wird nirgends hochgeladen.
+            </p>
+          </div>
+        </div>
+        <p id="info"></p>
+      </section>
+    </main>
+
+    <footer class="fuss">
+      <p>
+        Höhendaten: Terrain Tiles (Mapzen/Tilezen, Registry of Open Data on AWS). Austria terrain data © offene Daten Österreichs –
+        Digitales Geländemodell (DGM) Österreich,
+        <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Quellen für andere Länder</a>. Orte und Flächen: ©
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL). Ortssuche: Photon (komoot). Karte:
+        <a href="https://basemap.at">basemap.at</a>.
+      </p>
+      <p>Offenlegung gemäß § 25 MedienG: Julian Hörbst, Freistadt. Persönliche Website. Keine Cookies, kein Tracking.</p>
+    </footer>
+
+    <script src="relief.js"></script>
+  </body>
+</html>
