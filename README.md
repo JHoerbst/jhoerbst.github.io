@@ -14,6 +14,7 @@ Reines HTML, CSS und JavaScript ohne Build-Schritt und ohne Abhängigkeiten. Ein
 | `/camper/` | Der Pajero: Steckbrief, Ausbau, Fotos, selber fahren | 80er-Prospekt |
 | `/kaffee/` | Setup, Lieblingsbohne, Rezept-Würfel | Röster-Etikett |
 | `/gipfel/` | Gipfelbuch mit Panorama, Spiel und Karte | Gipfelbuch auf Papier |
+| `/relief/` | Relief-Generator: Gelände als 3D-Druck-Modell (3MF, STL) | wie die Startseite |
 
 Jede Seite hat ihr eigenes Stylesheet. Gemeinsam ist nur die Navigation in
 `assets/nav.css`, die auf allen Seiten gleich aussieht und nur die Farbe vom Theme
@@ -100,11 +101,18 @@ python3 -I tools/gen_map.py /tmp/mapdata reisen
 Die Karte nutzt die Equal-Earth-Projektion. Dieselbe Formel steckt in `reisen/reisen.js`,
 `camper/camper.js` und `gipfel/gipfel.js`, damit die Pins genau auf der Karte sitzen.
 
+## Relief-Generator
+
+Baut das Druckmodell komplett im Browser (`relief/relief.js`). Ein Ausschnitt lässt sich verlinken:
+`/relief/?name=Großglockner&lat=47.0742&lon=12.6947&km=6`
+
 ## Schriften und Datenschutz
 
 Alle Schriften liegen in `assets/fonts/` (Martian Mono, Instrument Sans, Archivo, Caveat,
 alle unter der SIL Open Font License). Die Seite lädt nichts von Google oder anderen
-fremden Servern, setzt keine Cookies und trackt nicht. Nur der Tassen-Zähler auf der
+fremden Servern, setzt keine Cookies und trackt nicht. Einzige Ausnahme ist der
+Relief-Generator: Er holt Höhen, Flächen und Orte bei AWS, Overpass, Photon und basemap.at,
+aber erst nach einem Klick und mit Hinweis. Nur der Tassen-Zähler auf der
 Kaffee-Seite und der Rekord im Gipfel-Spiel speichern etwas im `localStorage` des
 eigenen Browsers.
 
